@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robin OS – Kontext</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:transparent;color:#f5f5f5;
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif
+  }
+  .card{
+    width:100%;padding:22px 26px;background:#202020;
+    border:1px solid #343434;border-radius:16px
+  }
+  .row{
+    display:flex;justify-content:space-between;align-items:center;gap:24px
+  }
+  .date{font-size:28px;font-weight:750;margin-bottom:6px}
+  .time{font-size:54px;font-weight:800;letter-spacing:-2px}
+  .weather{text-align:right}
+  .temp{font-size:46px;font-weight:800}
+  .condition{font-size:18px;color:#b8b8b8;margin-top:4px}
+  @media(max-width:650px){
+    .row{flex-direction:column;align-items:flex-start}
+    .weather{text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="row">
+    <div>
+      <div class="date" id="date">Datum wird geladen …</div>
+      <div class="time" id="time">--:--</div>
+    </div>
+    <div class="weather">
+      <div class="temp" id="temp">-- °C</div>
+      <div class="condition" id="condition">Wetter wird geladen …</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const codes={
+  0:"Trocken · klar",
+  1:"Trocken · überwiegend klar",
+  2:"Trocken · teilweise bewölkt",
+  3:"Trocken · bedeckt",
+  45:"Trocken · neblig",
+  48:"Trocken · neblig",
+  51:"Leichter Nieselregen",
+  53:"Nieselregen",
+  55:"Starker Nieselregen",
+  56:"Gefrierender Nieselregen",
+  57:"Gefrierender Nieselregen",
+  61:"Leichter Regen",
+  63:"Regen",
+  65:"Starker Regen",
+  66:"Gefrierender Regen",
+  67:"Gefrierender Regen",
+  71:"Leichter Schneefall",
+  73:"Schneefall",
+  75:"Starker Schneefall",
+  77:"Schneegriesel",
+  80:"Leichte Regenschauer",
+  81:"Regenschauer",
+  82:"Starke Regenschauer",
+  85:"Leichte Schneeschauer",
+  86:"Starke Schneeschauer",
+  95:"Gewitter",
+  96:"Gewitter mit Hagel",
+  99:"Starkes Gewitter mit Hagel"
+};
+
+function updateClock(){
+  const now=new Date();
+  document.getElementById("date").textContent=
+    new Intl.DateTimeFormat("de-DE",{
+      weekday:"long",day:"2-digit",month:"long",year:"numeric",
+      timeZone:"Europe/Berlin"
+    }).format(now);
+  document.getElementById("time").textContent=
+    new Intl.DateTimeFormat("de-DE",{
+      hour:"2-digit",minute:"2-digit",second:"2-digit",
+      timeZone:"Europe/Berlin"
+    }).format(now);
+}
+updateClock();
+setInterval(updateClock,1000);
+
+async function loadWeather(){
+  const url="https://api.open-meteo.com/v1/forecast?latitude=53.5511&longitude=9.9937&current=temperature_2m,precipitation,weather_code&timezone=Europe%2FBerlin";
+  try{
+    const r=await fetch(url);
+    if(!r.ok) throw new Error();
+    const d=await r.json();
+    const c=d.current;
+    document.getElementById("temp").textContent=
+      `${Math.round(c.temperature_2m)} °C`;
+    const rain=c.precipitation>0 ? ` · ${c.precipitation} mm` : "";
+    document.getElementById("condition").textContent=
+      (codes[c.weather_code] || "Wetter unbekannt")+rain;
+  }catch{
+    document.getElementById("condition").textContent=
+      "Wetterdaten konnten nicht geladen werden";
+  }
+}
+loadWeather();
+setInterval(loadWeather,10*60*1000);
+</script>
+</body>
+</html>
